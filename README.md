@@ -20,12 +20,13 @@ React(TypeScript)のフロントエンドと、Spring Boot の REST API で作�
 
 ## 起動方法
 
-MySQL に `springboot_react` データベースを作り、接続情報を
-`backend/src/main/resources/application.properties` に合わせてください。
+MySQL に `springboot_react` データベースを作り、接続情報を環境変数で渡します
+(`DB_URL` と `DB_USERNAME` は省略すると `jdbc:mysql://localhost/springboot_react` と `root`)。
 
 ```bash
 # backend(http://localhost:8080)
 cd backend
+export DB_PASSWORD=<MySQLのパスワード>
 ./mvnw spring-boot:run
 
 # frontend(http://localhost:3000)
