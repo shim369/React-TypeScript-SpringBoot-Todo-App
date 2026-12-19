@@ -47,8 +47,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON spring
 ```bash
 # backend(http://localhost:8080)
 cd backend
-export DB_USERNAME=todo
-export DB_PASSWORD=<パスワード>
+cp .env.example .env   # .env の DB_PASSWORD にパスワードを書く
 ./mvnw spring-boot:run
 
 # frontend(http://localhost:3000)
@@ -61,6 +60,9 @@ Vite の開発サーバーが `/task/` と `/auth/` を backend に転送しま�
 本番ではフロントエンドと API を同じオリジンで配信し、存在しないパスには `index.html` を返してください。
 
 http://localhost:3000 を開いてユーザー登録します。ログイン機能を足す前のタスクは、**最初に**登録したユーザーに引き継がれます。
+
+backend は次の値を `backend/.env` か環境変数から読みます(両方あれば環境変数を優先)。
+`.env` は git の対象外です。
 
 | 変数 | 使う側 | 省略時 |
 |---|---|---|

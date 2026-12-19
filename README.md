@@ -47,8 +47,7 @@ GRANT SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, INDEX, REFERENCES ON spring
 ```bash
 # backend (http://localhost:8080)
 cd backend
-export DB_USERNAME=todo
-export DB_PASSWORD=<password>
+cp .env.example .env   # then set DB_PASSWORD in .env
 ./mvnw spring-boot:run
 
 # frontend (http://localhost:3000)
@@ -61,6 +60,9 @@ The Vite dev server forwards `/task/` and `/auth/` to the backend.
 In production, serve the frontend and the API from the same origin, and return `index.html` for unknown paths.
 
 Open http://localhost:3000 and create an account. The **first** account takes over any tasks saved before login was added.
+
+The backend reads these from `backend/.env` or from environment variables, which take priority.
+`.env` is ignored by git.
 
 | Variable | Used by | Default |
 |---|---|---|
