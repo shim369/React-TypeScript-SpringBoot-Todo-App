@@ -1,10 +1,13 @@
 package com.shim.todolist.model;
 
+import java.time.Instant;
 
+import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.PrePersist;
 
 @Entity
 public class Task {
@@ -14,9 +17,20 @@ public class Task {
 	private int id;
 	private String title;
 	private String url;
+	/**
+	 * Null for tasks saved before this column existed. Not @CreationTimestamp: that makes the
+	 * column NOT NULL, and MySQL then refuses to add it to a table that already has rows.
+	 */
+	@Column(updatable = false)
+	private Instant createdAt;
 		
 	public Task() {
 			
+	}
+
+	@PrePersist
+	void setCreatedAt() {
+		createdAt = Instant.now();
 	}
 
 	public int getId() {
@@ -42,5 +56,9 @@ public class Task {
 	public void setUrl(String url) {
 		this.url = url;
 	}
-	
+
+	public Instant getCreatedAt() {
+		return createdAt;
+	}
+
 }

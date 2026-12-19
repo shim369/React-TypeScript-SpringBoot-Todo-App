@@ -5,8 +5,9 @@ import java.util.List;
 import com.shim.todolist.model.Task;
 
 public interface TaskService {
-	public Task saveTask(Task task);
-	public List<Task> getAllTasks();
-	public Task getTaskById(int id);
-	public void deleteTask(int id);
+	Task addTask(String title, String url);
+	List<Task> getAllTasks();
+	Task getTaskById(int id);
+	Task updateTask(int id, String title, String url);
+	void deleteTask(int id);
 }
