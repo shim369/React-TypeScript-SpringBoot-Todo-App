@@ -1,122 +1,80 @@
-import { useEffect, useState } from 'react';
-import Box from '@mui/material/Box';
-import TextField from '@mui/material/TextField';
-import { Container, Paper, Button } from '@mui/material';
-import { red } from '@mui/material/colors';
-import { Link, useParams } from 'react-router';
-import type { Todo } from '../types/todo';
+import { useEffect, useRef, useState } from 'react';
+import type { AnimationItem } from 'lottie-web';
+import { Link, useNavigate, useParams } from 'react-router';
+import { ApiError, getTask, updateTask } from '../api/tasks';
+import { BackIcon, PencilIcon } from '../components/Icons';
+import TaskForm from '../components/TaskForm';
+import { useToast } from '../components/Toast';
+import Lottie, { prefersReducedMotion } from '../lottie/Lottie';
+import { update, write } from '../lottie/animations';
+import type { Todo, TodoInput } from '../types/todo';
 
 export default function TaskEdit() {
-    const paperStyle = { padding: '30px 20px', maxWidth: 600, margin: '50px auto' };
-    const buttonColor = red[600];
-    const { id } = useParams();
-    const [errors, setErrors] = useState<string[]>([]);
-    const [task, setTask] = useState<Todo>({ id: 0, title: '', url: '' });
+  const id = Number(useParams().id);
+  const navigate = useNavigate();
+  const toast = useToast();
+  const updateIcon = useRef<AnimationItem>(null);
+  const [task, setTask] = useState<Todo>();
+  const [problem, setProblem] = useState('');
 
-    useEffect(() => {
-        const getTaskById = async () => {
-            try {
-                const response = await fetch(`http://localhost:8080/task/get/${id}`);
-                const fetchedTask = await response.json();
-                setTask({ ...fetchedTask });
-            } catch (error) {
-                console.error('Error fetching task:', error);
-            }
-        };
-
-        getTaskById();
-    }, [id]);
-
-    const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-        const { name, value } = e.target;
-        setTask(prevState => ({
-            ...prevState,
-            [name]: value,
-        }));
-    };
-
-
-    const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-
-        const data = {
-            id: task.id,
-            title: task.title,
-            url: task.url
-        };
-
-        let errors: string[] = [];
-
-        if (!data.title) {
-            errors.push('Task title is required!');
-        }
-
-        if (!data.url) {
-            errors.push('Task URL is required!');
-        }
-
-        setErrors(errors);
-
-        if (errors.length === 0) {
-            try {
-                const response = await fetch(`http://localhost:8080/task/update/${id}`, {
-                    method: 'PUT',
-                    headers: {
-                        'Content-Type': 'application/json',
-                    },
-                    body: JSON.stringify(data),
-                });
-
-                const textResponse = await response.text();
-                console.log(textResponse);
-            } catch (error) {
-                console.error('Error updating task:', error);
-            }
-        }
-    };
-
-    return (
-        <Container>
-            <Paper elevation={3} style={paperStyle}>
-                <h2 style={{ color: '#1976d2' }}>Edit Task</h2>
-                <Box
-                    component="form"
-                    onSubmit={handleSubmit}
-                    sx={{
-                        '& > :not(style)': { m: 2, width: '25ch' },
-                    }}
-                    noValidate
-                    autoComplete="off"
-                >
-                    <TextField
-                        id="outlined-basic"
-                        label="Task Title"
-                        variant="outlined"
-                        value={task.title}
-                        name="title"
-                        onChange={handleInputChange}
-                    />
-                    <TextField
-                        id="outlined-basic2"
-                        label="Task URL"
-                        variant="outlined"
-                        value={task.url}
-                        name="url"
-                        onChange={handleInputChange}
-                    />
-                    <div>
-                        <ul className="text-danger">
-                            {errors.map((error, index) => (
-                                <li key={index}>{error}</li>
-                            ))}
-                        </ul>
-                    </div>
-                    <Button variant="contained" type="submit" style={{ backgroundColor: buttonColor }}>
-                        Update Task
-                    </Button>
-                </Box>
-            </Paper>
-            <Link to="/">Back to Top</Link>
-        </Container>
+  useEffect(() => {
+    let current = true;
+    setTask(undefined);
+    setProblem('');
+    if (!Number.isSafeInteger(id)) {
+      setProblem('This task does not exist.');
+      return;
+    }
+    getTask(id).then(
+      (found) => { if (current) setTask(found); },
+      (error: unknown) => {
+        if (!current) return;
+        setProblem(error instanceof ApiError && error.status === 404
+          ? 'This task does not exist.'
+          : "Couldn't load the task. Check that the Spring Boot API is running.");
+      },
     );
+    return () => { current = false; };
+  }, [id]);
+
+  const handleUpdate = async (input: TodoInput) => {
+    try {
+      const saved = await updateTask(id, input);
+      if (!prefersReducedMotion()) updateIcon.current?.goToAndPlay(0, true);
+      toast('Task updated', `"${saved.title}" was saved.`);
+      return true;
+    } catch {
+      toast('Task not updated', 'Something went wrong. Please try again.', 'error');
+      return false;
+    }
+  };
+
+  return (
+    <section className="view">
+      <Link className="back" to="/"><BackIcon />Back to Top</Link>
+      <div className="edit-grid">
+        <div className="card" style={{ padding: 34 }}>
+          <h3><span className="ic"><PencilIcon /></span>Edit Task {task && <span className="idtag">#{task.id}</span>}</h3>
+          <div className="sub">Update the title or link, then save.</div>
+          {problem ? <div className="err" role="alert">{problem}</div> : (
+            <TaskForm key={task?.id ?? 'loading'} initial={task} disabled={!task} onSubmit={handleUpdate}>
+              {(busy) => (
+                <div className="actions">
+                  <button className="btn2" type="button" onClick={() => navigate('/')}>Cancel</button>
+                  <button className="btn" type="submit" disabled={busy}>
+                    <Lottie create={update} autoplay={false} player={updateIcon} />Update Task
+                  </button>
+                </div>
+              )}
+            </TaskForm>
+          )}
+        </div>
+        <div className="card edit-side">
+          <Lottie create={write} loop />
+          <b>Polish the details</b>
+          <small>Changes are saved to Spring Boot API</small>
+        </div>
+      </div>
+    </section>
+  );
 }

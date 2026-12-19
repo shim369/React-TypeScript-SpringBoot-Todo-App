@@ -1,99 +1,94 @@
-import { useEffect, useState } from 'react';
-import Box from '@mui/material/Box';
-import TextField from '@mui/material/TextField';
-import { Link as RouterLink } from 'react-router';
-import { Container, Paper, Button, Link } from '@mui/material';
-import type { Todo } from "../types/todo"
-import { red } from '@mui/material/colors';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { AnimationItem } from 'lottie-web';
+import { ApiError, addTask, deleteTask, getTasks } from '../api/tasks';
+import Hero from '../components/Hero';
+import { ListIcon, PlusIcon } from '../components/Icons';
+import { EmptyState, ErrorState, LoadingState } from '../components/ListStates';
+import TaskForm from '../components/TaskForm';
+import TaskItem from '../components/TaskItem';
+import { useToast } from '../components/Toast';
+import { isToday } from '../lib/date';
+import Lottie, { prefersReducedMotion } from '../lottie/Lottie';
+import { submit } from '../lottie/animations';
+import type { Todo, TodoInput } from '../types/todo';
 
 export default function Task() {
-    const paperStyle = { padding: "30px 20px", maxWidth: 600, margin: "50px auto", }
-    const [title, setTitle] = useState('')
-    const [url, setUrl] = useState('')
-    const [tasks, setTasks] = useState<Todo[]>([])
-    const buttonColor = red[600]
+  const toast = useToast();
+  const submitIcon = useRef<AnimationItem>(null);
+  const [tasks, setTasks] = useState<Todo[]>([]);
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+  const [newIds, setNewIds] = useState<number[]>([]);
 
-    const handleSubmit = (e: React.FormEvent<HTMLFormElement>) => {
-        e.preventDefault();
-        const task = { title, url }
-        console.log(task)
-        fetch("http://localhost:8080/task/add", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(task)
-        }).then(() => {
-            console.log("New Task Added")
-        })
+  const load = useCallback(async () => {
+    setStatus('loading');
+    try {
+      setTasks(await getTasks());
+      setStatus('ready');
+    } catch {
+      setStatus('error');
     }
+  }, []);
 
-    useEffect(() => {
-        const getAllTask = () => {
-            fetch("http://localhost:8080/task/getAll")
-                .then(res => res.json())
-                .then((result) => {
-                    setTasks(result)
-                })
-        }
-        getAllTask();
-    }, [tasks])
+  useEffect(() => { void load(); }, [load]);
 
-    const handleDelete = (id: number) => {
-        fetch(`http://localhost:8080/task/delete/${id}`, {
-            method: 'DELETE',
-            headers: {
-                'Content-Type': 'application/json',
-            },
-        })
-        .then((response) => {
-            if (!response.ok) {
-                throw new Error('Network response was not ok');
-            }
-        })
-        .then(() => {
-            setTasks(tasks.filter((task) => task.id !== id));
-            console.log("Deleted Task");
-        })
-        .catch((error) => {
-            console.error('There was a problem deleting the task:', error);
-        });
-    };
-    
-    return (
-        <Container>
-            <Paper elevation={3} style={paperStyle}>
-                <h2 style={{ color: "#1976d2" }}>Add Task</h2>
-                <Box
-                    component="form"
-                    sx={{
-                        '& > :not(style)': { m: 2, width: '25ch' },
-                    }}
-                    noValidate
-                    autoComplete="off"
-                    onSubmit={handleSubmit}
-                >
-                    <TextField id="outlined-basic" label="Task Title" variant="outlined"
-                        value={title}
-                        onChange={(e) => setTitle(e.target.value)}
-                    />
-                    <TextField id="outlined-basic2" label="Task URL" variant="outlined"
-                        value={url}
-                        onChange={(e) => setUrl(e.target.value)}
-                    />
-                    <Button variant="contained" type='submit' style={{ backgroundColor: buttonColor }}>Submit</Button>
-                </Box>
-            </Paper>
-            <Paper elevation={3} style={paperStyle}>
-                <h2 style={{ color: "#1976d2" }}>Tasks</h2>
-                {tasks.map((task,index) => (
-                    <Paper elevation={3} style={{margin:"10px",padding:"15px",textAlign:"left", display: 'flex', justifyContent: 'space-between', alignItems: 'center'}} key={index}>
-                        <div>{task.id} <Link href={task.url} target="_blank">{task.title}</Link></div>
-                        <div>
-<Button component={RouterLink} to={`/tasks/${task.id}/edit`} variant="contained" style={{ marginRight: "10px" }}>Edit</Button>
-                            <Button variant="contained" onClick={() => handleDelete(task.id)}>Delete</Button>
-                        </div>
-                    </Paper>
-                ))}
-            </Paper>
-        </Container>
-    );
+  const handleAdd = async (input: TodoInput) => {
+    try {
+      const task = await addTask(input);
+      if (!prefersReducedMotion()) submitIcon.current?.goToAndPlay(0, true);
+      setTimeout(() => submitIcon.current?.goToAndStop(0, true), 1400);
+      setNewIds((ids) => [...ids, task.id]);
+      setTasks((list) => [...list, task]);
+      toast('Task added', `"${task.title}" was added.`);
+      return true;
+    } catch {
+      toast('Task not added', 'Something went wrong. Please try again.', 'error');
+      return false;
+    }
+  };
+
+  const handleDelete = async (task: Todo) => {
+    try {
+      await deleteTask(task.id);
+      return true;
+    } catch (error) {
+      // Already gone on the server: just take it off the list
+      if (error instanceof ApiError && error.status === 404) return true;
+      toast('Task not deleted', 'Something went wrong. Please try again.', 'error');
+      return false;
+    }
+  };
+
+  const newestFirst = [...tasks].sort((a, b) => b.id - a.id);
+
+  return (
+    <section className="view">
+      <Hero total={tasks.length} today={tasks.filter((t) => isToday(t.createdAt)).length} />
+      <div className="grid">
+        <div className="card">
+          <h3><span className="ic"><PlusIcon /></span>Add Task</h3>
+          <div className="sub">Give it a title and a link you'll need later.</div>
+          <TaskForm onSubmit={handleAdd} disabled={status !== 'ready'} resetOnSuccess>
+            {(busy) => (
+              <button className="btn" type="submit" disabled={busy}>
+                <Lottie create={submit} autoplay={false} player={submitIcon} />Submit
+              </button>
+            )}
+          </TaskForm>
+        </div>
+        <div className="card">
+          <div className="list-h">
+            <h3><span className="ic"><ListIcon /></span>Tasks</h3>
+            <span className="cnt">{tasks.length} {tasks.length === 1 ? 'task' : 'tasks'}</span>
+          </div>
+          {status === 'loading' && <LoadingState />}
+          {status === 'error' && <ErrorState onRetry={load} />}
+          {status === 'ready' && tasks.length === 0 && <EmptyState />}
+          {status === 'ready' && newestFirst.map((task) => (
+            <TaskItem key={task.id} task={task} isNew={newIds.includes(task.id)} onDelete={handleDelete}
+              onRemoved={(id) => setTasks((list) => list.filter((t) => t.id !== id))} />
+          ))}
+        </div>
+      </div>
+    </section>
+  );
 }

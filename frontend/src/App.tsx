@@ -1,14 +1,15 @@
-import './App.css';
-import AppBarNav from "./components/AppBarNav"
-import MyRouter from './router/index'
+import AppBarNav from './components/AppBarNav';
+import { ToastProvider } from './components/Toast';
+import MyRouter from './router/index';
 
-function App() {
+export default function App() {
   return (
-    <div className="App">
+    <ToastProvider>
       <AppBarNav />
-      <MyRouter />
-    </div>
+      <main className="wrap">
+        <MyRouter />
+      </main>
+      <footer className="foot">React SpringBoot Todo App</footer>
+    </ToastProvider>
   );
 }
-
-export default App;
