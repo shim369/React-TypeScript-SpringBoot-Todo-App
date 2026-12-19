@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AnimationItem } from 'lottie-web';
-import { ApiError, addTask, deleteTask, getTasks } from '../api/tasks';
+import { hasStatus } from '../api/client';
+import { addTask, deleteTask, getTasks } from '../api/tasks';
 import Hero from '../components/Hero';
 import { ListIcon, PlusIcon } from '../components/Icons';
 import { EmptyState, ErrorState, LoadingState } from '../components/ListStates';
@@ -40,8 +41,9 @@ export default function Task() {
       setTasks((list) => [...list, task]);
       toast('Task added', `"${task.title}" was added.`);
       return true;
-    } catch {
-      toast('Task not added', 'Something went wrong. Please try again.', 'error');
+    } catch (error) {
+      if (hasStatus(error, 401)) toast('Logged out', 'Please log in again.', 'error');
+      else toast('Task not added', 'Something went wrong. Please try again.', 'error');
       return false;
     }
   };
@@ -52,8 +54,9 @@ export default function Task() {
       return true;
     } catch (error) {
       // Already gone on the server: just take it off the list
-      if (error instanceof ApiError && error.status === 404) return true;
-      toast('Task not deleted', 'Something went wrong. Please try again.', 'error');
+      if (hasStatus(error, 404)) return true;
+      if (hasStatus(error, 401)) toast('Logged out', 'Please log in again.', 'error');
+      else toast('Task not deleted', 'Something went wrong. Please try again.', 'error');
       return false;
     }
   };

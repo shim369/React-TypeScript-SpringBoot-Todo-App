@@ -1,7 +1,8 @@
-import { useId, useState } from 'react';
+import { useState } from 'react';
 import type { ReactNode, SubmitEvent } from 'react';
 import { isHttpUrl } from '../lib/url';
 import type { TodoInput } from '../types/todo';
+import Field from './Field';
 import { LinkIcon, TextIcon } from './Icons';
 
 const MAX_LENGTH = 255; // same limit as TaskRequest.java
@@ -14,41 +15,6 @@ function validate({ title, url }: TodoInput): Errors {
   if (!url) errors.url = 'Task URL is required!';
   else if (!isHttpUrl(url)) errors.url = 'Enter a URL that starts with http:// or https://';
   return errors;
-}
-
-interface FieldProps {
-  label: string;
-  icon: ReactNode;
-  value: string;
-  error?: string;
-  placeholder?: string;
-  type?: 'text' | 'url';
-  disabled: boolean;
-  onChange: (value: string) => void;
-}
-
-function Field({ label, icon, value, error, placeholder, type = 'text', disabled, onChange }: FieldProps) {
-  const id = useId();
-  return (
-    <div className="field">
-      <label htmlFor={id}>{label}</label>
-      <div className={error ? 'input bad' : 'input'}>
-        {icon}
-        <input
-          id={id}
-          type={type}
-          value={value}
-          placeholder={placeholder}
-          maxLength={MAX_LENGTH}
-          disabled={disabled}
-          aria-invalid={!!error}
-          aria-describedby={error ? `${id}-error` : undefined}
-          onChange={(e) => onChange(e.target.value)}
-        />
-      </div>
-      {error && <div className="err" id={`${id}-error`}>{error}</div>}
-    </div>
-  );
 }
 
 interface Props {
@@ -88,9 +54,9 @@ export default function TaskForm({ initial = EMPTY, disabled = false, resetOnSuc
 
   return (
     <form noValidate autoComplete="off" onSubmit={handleSubmit}>
-      <Field label="Task Title" icon={<TextIcon />} placeholder="Write the release notes" disabled={disabled}
+      <Field label="Task Title" icon={<TextIcon />} placeholder="Write the release notes" disabled={disabled} maxLength={MAX_LENGTH}
         value={values.title} error={errors.title} onChange={change('title')} />
-      <Field label="Task URL" icon={<LinkIcon />} placeholder="https://" type="url" disabled={disabled}
+      <Field label="Task URL" icon={<LinkIcon />} placeholder="https://" type="url" disabled={disabled} maxLength={MAX_LENGTH}
         value={values.url} error={errors.url} onChange={change('url')} />
       {children(saving || disabled)}
     </form>
