@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import Box from '@mui/material/Box';
 import TextField from '@mui/material/TextField';
-import { Link as RouterLink } from 'react-router-dom';
+import { Link as RouterLink } from 'react-router';
 import { Container, Paper, Button, Link } from '@mui/material';
-import { Todo } from "../../types/todo"
+import type { Todo } from "../types/todo"
 import { red } from '@mui/material/colors';
 
 export default function Task() {

@@ -3,8 +3,8 @@ import Box from '@mui/material/Box';
 import TextField from '@mui/material/TextField';
 import { Container, Paper, Button } from '@mui/material';
 import { red } from '@mui/material/colors';
-import { Link, useParams } from "react-router-dom";
-import { Todo } from '../../types/todo';
+import { Link, useParams } from 'react-router';
+import type { Todo } from '../types/todo';
 
 export default function TaskEdit() {
     const paperStyle = { padding: '30px 20px', maxWidth: 600, margin: '50px auto' };
