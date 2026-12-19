@@ -20,27 +20,28 @@ public class TaskServiceImpl implements TaskService {
 
 	@Override
 	@Transactional
-	public Task addTask(String title, String url) {
+	public Task addTask(int ownerId, String title, String url) {
 		Task task = new Task();
+		task.setOwnerId(ownerId);
 		task.setTitle(title);
 		task.setUrl(url);
 		return taskRepository.save(task);
 	}
 
 	@Override
-	public List<Task> getAllTasks() {
-		return taskRepository.findAll();
+	public List<Task> getAllTasks(int ownerId) {
+		return taskRepository.findAllByOwnerId(ownerId);
 	}
 
 	@Override
-	public Task getTaskById(int id) {
-		return taskRepository.findById(id).orElseThrow(() -> new TaskNotFoundException(id));
+	public Task getTaskById(int ownerId, int id) {
+		return taskRepository.findByIdAndOwnerId(id, ownerId).orElseThrow(() -> new TaskNotFoundException(id));
 	}
 
 	@Override
 	@Transactional
-	public Task updateTask(int id, String title, String url) {
-		Task task = getTaskById(id);
+	public Task updateTask(int ownerId, int id, String title, String url) {
+		Task task = getTaskById(ownerId, id);
 		task.setTitle(title);
 		task.setUrl(url);
 		return task;
@@ -48,7 +49,7 @@ public class TaskServiceImpl implements TaskService {
 
 	@Override
 	@Transactional
-	public void deleteTask(int id) {
-		taskRepository.delete(getTaskById(id));
+	public void deleteTask(int ownerId, int id) {
+		taskRepository.delete(getTaskById(ownerId, id));
 	}
 }

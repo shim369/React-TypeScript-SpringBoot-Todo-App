@@ -2,6 +2,8 @@ package com.shim.todolist.model;
 
 import java.time.Instant;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
+
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.GeneratedValue;
@@ -23,6 +25,9 @@ public class Task {
 	 */
 	@Column(updatable = false)
 	private Instant createdAt;
+	/** Id of the account. Null for tasks saved before login existed, until the first account claims them. */
+	@JsonIgnore
+	private Integer ownerId;
 		
 	public Task() {
 			
@@ -55,6 +60,14 @@ public class Task {
 
 	public void setUrl(String url) {
 		this.url = url;
+	}
+
+	public Integer getOwnerId() {
+		return ownerId;
+	}
+
+	public void setOwnerId(Integer ownerId) {
+		this.ownerId = ownerId;
 	}
 
 	public Instant getCreatedAt() {
